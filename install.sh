@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # csb installer. Safe to re-run: re-running is also how you update.
-#   curl -fsSL https://raw.githubusercontent.com/OWNER/csb/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/lennca/csb/main/install.sh | bash
 set -euo pipefail
 
-BASE_URL="${CSB_BASE_URL:-https://raw.githubusercontent.com/OWNER/csb/main}"
+BASE_URL="${CSB_BASE_URL:-https://raw.githubusercontent.com/lennca/csb/main}"
 BIN_DIR="$HOME/.local/bin"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/csb"
 SBX_DOCS="https://docs.docker.com/ai/sandboxes/install/"

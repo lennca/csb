@@ -7,7 +7,7 @@
 Read [`install.sh`](install.sh) first, then:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/csb/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lennca/csb/main/install.sh | bash
 ```
 
 This puts `csb` in `~/.local/bin/` and default Claude settings in `~/.config/csb/settings.json`, and sets a GitHub secret with `sbx secret set github --command 'gh auth token'`. Re-running the command updates everything.
