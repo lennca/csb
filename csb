@@ -33,7 +33,10 @@ command -v sbx >/dev/null || die "sbx not found. Install it: https://docs.docker
 command -v gh >/dev/null || die "gh not found. Install it: https://cli.github.com/"
 
 if ! sbx secret ls 2>/dev/null | grep -qi 'github'; then
-  die "no GitHub secret set. Run once: sbx secret set github --command 'gh auth token'"
+  gh auth status >/dev/null 2>&1 || die "gh is not logged in. Run: gh auth login"
+  echo "csb: setting the GitHub secret (host proxy injects your gh token; the sandbox never sees it)"
+  sbx secret set github --command 'gh auth token' \
+    || die "could not set the GitHub secret. Try 'sbx login', then: sbx secret set github --command 'gh auth token'"
 fi
 
 # --- keep Claude's worktrees out of git status --------------------------------

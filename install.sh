@@ -60,25 +60,12 @@ case ":$PATH:" in
   *) say "note: $BIN_DIR is not on your PATH; add it to your shell profile." ;;
 esac
 
-# --- GitHub secret (host proxy injects the token; sandbox never sees it) -------
-if gh auth status >/dev/null 2>&1; then
-  if sbx secret set github --command 'gh auth token'; then
-    say "GitHub secret set."
-  else
-    say "could not set the GitHub secret. Run 'sbx login' first, then:"
-    say "  sbx secret set github --command 'gh auth token'"
-  fi
-else
-  say "gh is not logged in. Then run:"
-  say "  gh auth login"
-  say "  sbx secret set github --command 'gh auth token'"
-fi
-
 cat <<'EOF'
 
 Next steps (the installer does not do these for you):
   1. sbx login                 (opens a browser; skip if already done)
-  2. Make sure your user can use KVM (see the sbx install docs)
-  3. cd into a repo and run:   csb
-     On first run, type /login inside Claude to sign in.
+  2. gh auth login             (skip if already done)
+  3. Make sure your user can use KVM (see the sbx install docs)
+  4. cd into a repo and run:   csb
+     csb sets the GitHub secret on first run; type /login inside Claude to sign in.
 EOF

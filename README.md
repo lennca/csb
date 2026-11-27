@@ -10,7 +10,7 @@ Read [`install.sh`](install.sh) first, then:
 curl -fsSL https://raw.githubusercontent.com/lennca/csb/main/install.sh | bash
 ```
 
-This puts `csb` in `~/.local/bin/` and default Claude settings in `~/.config/csb/settings.json`, and sets a GitHub secret with `sbx secret set github --command 'gh auth token'`. Re-running the command updates everything.
+This puts `csb` in `~/.local/bin/` and default Claude settings in `~/.config/csb/settings.json`, Re-running the command updates everything. On first run, `csb` sets the GitHub secret for you (`sbx secret set github --command 'gh auth token'`), so the sandbox can use `gh` and git over HTTPS without ever seeing your token.
 
 Prerequisites: [`sbx`](https://docs.docker.com/ai/sandboxes/install/) and [`gh`](https://cli.github.com/), both logged in (`sbx login`, `gh auth login`). On apt-based systems the installer offers to install them (it asks before using `sudo`). On other distros it stops and points to the docs. It never runs `sbx login`, sets up KVM, or logs you in; it prints those as next steps.
 
@@ -32,7 +32,3 @@ csb -- --model sonnet        # everything after -- goes to Claude
 `settings.json` denies `sudo`, `rm -rf`, and reading `.env` files and `~/.ssh`, and a hook blocks `git push` to `main`/`master` and `curl | sh`. The hook only inspects the command text, so it is a guardrail, not a wall.
 
 **Real protection for `main` has to be on GitHub:** enable a branch ruleset or protection on `main` with "include administrators" turned on. Without it your own token can bypass protection as repo owner.
-
-## Not in v1
-
-Network allowlist, a `csb rm` cleanup command, and an update notice. Running `csb` from a worktree created on the host is unsupported (the worktree's `.git` points outside the mount).
