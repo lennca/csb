@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# csb - start (or re-attach to) a Docker sandbox running Claude Code.
+#
+# Usage: csb [dir] [-- claude args]
+#   dir          directory to mount in the sandbox (default: current directory)
+#   -- args      everything after "--" is passed to Claude, e.g. csb -- --model sonnet
+set -euo pipefail
+
+CSB_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/csb"
+SETTINGS_FILE="$CSB_CONFIG_DIR/settings.json"
+LOGIN_HINT_MARKER="$CSB_CONFIG_DIR/.login-hint-shown"
+
+die() { echo "csb: $*" >&2; exit 1; }
+
+# --- arguments -------------------------------------------------------------
+dir="$PWD"
+if [[ $# -gt 0 && "$1" != "--" ]]; then
+  dir="$1"
+  shift
+fi
+claude_args=()
+if [[ $# -gt 0 ]]; then
+  [[ "$1" == "--" ]] || die "unexpected argument '$1' (pass Claude arguments after --)"
+  shift
+  claude_args=("$@")
+fi
+
+[[ -d "$dir" ]] || die "not a directory: $dir"
+dir="$(cd "$dir" && pwd -P)"
+
+# --- prerequisites -----------------------------------------------------------
+command -v sbx >/dev/null || die "sbx not found. Install it: https://docs.docker.com/ai/sandboxes/install/"
+command -v gh >/dev/null || die "gh not found. Install it: https://cli.github.com/"
+
+if ! sbx secret ls 2>/dev/null | grep -qi 'github'; then
+  die "no GitHub secret set. Run once: sbx secret set github --command 'gh auth token'"
+fi
+
+# --- keep Claude's worktrees out of git status --------------------------------
+if exclude_file="$(git -C "$dir" rev-parse --git-path info/exclude 2>/dev/null)"; then
+  [[ "$exclude_file" = /* ]] || exclude_file="$dir/$exclude_file"
+  if ! grep -qxF '.claude/worktrees/' "$exclude_file" 2>/dev/null; then
+    mkdir -p "$(dirname "$exclude_file")"
+    echo '.claude/worktrees/' >> "$exclude_file"
+  fi
+fi
+
+# --- sandbox -----------------------------------------------------------------
+name="csb-$(basename "$dir")"
+
+# Best effort: refresh the default Claude settings in an existing sandbox.
+# UNVERIFIED: the destination path and the sbx cp host->sandbox direction have
+# not been tested against a real sbx install yet.
+if [[ -f "$SETTINGS_FILE" ]] && sbx ls 2>/dev/null | grep -qw "$name"; then
+  sbx cp "$SETTINGS_FILE" "$name:/home/agent/.claude/settings.json" 2>/dev/null \
+    || echo "csb: warning: could not apply $SETTINGS_FILE to sandbox $name" >&2
+fi
+
+if [[ ! -f "$LOGIN_HINT_MARKER" ]]; then
+  echo "csb: first run? If Claude asks you to sign in, type /login (the token stays on the host)."
+  mkdir -p "$CSB_CONFIG_DIR" && touch "$LOGIN_HINT_MARKER"
+fi
+
+if [[ ${#claude_args[@]} -gt 0 ]]; then
+  exec sbx run claude "$dir" --name "$name" -- "${claude_args[@]}"
+else
+  exec sbx run claude "$dir" --name "$name"
+fi
